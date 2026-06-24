@@ -11,13 +11,19 @@ import WeatherComparison from "./components/WeatherComparison";
 import RecommendationCard from "./components/RecommendationCard";
 import HistoricalWeatherComparison from "./components/HistoricalWeatherComparison";
 
-import { detectPlaceCategory, getNearbyPlaces } from "./services/googlePlacesService";
+import {
+  detectPlaceCategory,
+  getNearbyPlaces,
+} from "./services/googlePlacesService";
+
 import { getNetatmoWeather } from "./services/netatmoService";
+
 import {
   calculateDistanceKm,
   fetchNearbyComfortFeatures,
   getComfortFeatureSummary,
 } from "./services/comfortFeaturesService";
+
 import {
   calculateComfortScore,
   inferComfortNeeds,
@@ -49,21 +55,25 @@ function App() {
       setRecommendation(null);
       setSelectedPlaceWeather(null);
       setNearbyPlacesWithWeather([]);
+
       const selectedPlaceForScoring = {
         ...selectedPlace,
         category:
-          selectedPlace.category || detectPlaceCategory(selectedPlace.types || []),
+          selectedPlace.category ||
+          detectPlaceCategory(selectedPlace.types || []),
         distanceFromSelectedKm: 0,
       };
 
-      // 1. Fetch weather for the selected place.
       const selectedWeather = await getNetatmoWeather(
         selectedPlaceForScoring.lat,
         selectedPlaceForScoring.lng
       );
-      const comfortNeeds = inferComfortNeeds(activityPreference, selectedWeather);
 
-      // 2. Discover nearby places within 2 KM using Google Places API.
+      const comfortNeeds = inferComfortNeeds(
+        activityPreference,
+        selectedWeather
+      );
+
       let nearbyPlaces = [];
 
       try {
@@ -73,6 +83,7 @@ function App() {
           2,
           placeType
         );
+
         nearbyPlaces = nearbyPlaces.map((place) => ({
           ...place,
           distanceFromSelectedKm: Number(
@@ -90,8 +101,12 @@ function App() {
           selectedWeather,
           activityPreference,
           placeType,
-          { comfortNeeds, distanceFromSelectedKm: 0 }
+          {
+            comfortNeeds,
+            distanceFromSelectedKm: 0,
+          }
         );
+
         const selectedItem = {
           place: {
             ...selectedPlaceForScoring,
@@ -108,42 +123,47 @@ function App() {
 
         setSelectedPlaceWeather(selectedItem);
         setRecommendation(selectedItem);
+
         setError(
           `Selected place weather loaded from Netatmo, but nearby Google Places comparison failed: ${
             err.message || "Unknown nearby places error."
           }`
         );
+
         return;
       }
 
-      // 3. Fetch public comfort features once, then match the nearest feature
-      // to each candidate place. This keeps Overpass traffic small.
       const featureLookup = await fetchNearbyComfortFeatures(
         selectedPlace.lat,
         selectedPlace.lng,
         comfortNeeds
       );
+
       const allCandidatePlaces = [
         {
           ...selectedPlaceForScoring,
         },
         ...nearbyPlaces,
       ];
+
       const indoorCandidates = allCandidatePlaces.filter(
         (place) => place.category === "indoor"
       );
+
       const selectedComfortFeatures = getComfortFeatureSummary(
         selectedPlaceForScoring,
         comfortNeeds,
         featureLookup.features,
         indoorCandidates
       );
+
       const selectedMapFeatures = buildComfortMapFeatures(
         selectedPlaceForScoring,
         featureLookup.features,
         indoorCandidates,
         comfortNeeds
       );
+
       const selectedScoreResult = calculateComfortScore(
         selectedPlaceForScoring,
         selectedWeather,
@@ -172,11 +192,11 @@ function App() {
 
       setSelectedPlaceWeather(selectedItem);
 
-      // 4. Fetch weather for each nearby place and calculate enhanced comfort scores.
       const nearbyWithWeather = await Promise.all(
         nearbyPlaces.map(async (place) => {
           try {
             const weather = await getNetatmoWeather(place.lat, place.lng);
+
             const featureSummary = getComfortFeatureSummary(
               place,
               comfortNeeds,
@@ -219,7 +239,8 @@ function App() {
               ),
               comfortFeatureLookupError: featureLookup.error,
               comfortScore: null,
-              suitabilityReason: "No Netatmo weather data available for this place.",
+              suitabilityReason:
+                "No Netatmo weather data available for this place.",
               errors: [err.message],
             };
           }
@@ -229,14 +250,23 @@ function App() {
       const recommendableNearby = nearbyWithWeather.filter(
         satisfiesRequiredComfortPreference
       );
-      const recommendableSelected = satisfiesRequiredComfortPreference(selectedItem)
+
+      const recommendableSelected = satisfiesRequiredComfortPreference(
+        selectedItem
+      )
         ? [selectedItem]
         : [];
-      const allPlaces = [...recommendableSelected, ...recommendableNearby];
+
+      const allPlaces = [
+        ...recommendableSelected,
+        ...recommendableNearby,
+      ];
+
       const rankedPlaces = rankPlacesByComfort(allPlaces);
 
       setNearbyPlacesWithWeather(recommendableNearby);
       setRecommendation(rankedPlaces[0] || null);
+
       if (rankedPlaces.length === 0 && comfortNeeds.any) {
         setError(
           getNoPreferenceMatchMessage(activityPreference)
@@ -257,12 +287,30 @@ function App() {
           <div className="nav-badge">Bamberg Weather Guide</div>
         </nav>
 
+        {/* NEW QUICK NAVIGATION */}
+        <div className="quick-nav">
+          <a href="#selected-weather">Selected Place Weather</a>
+          <a href="#historical-weather">Historical Weather</a>
+          <a href="#recommendation">Best Place Now</a>
+          <a href="#nearby-places">Nearby Places</a>
+          <a href="#weather-comparison">Weather Comparison</a>
+        </div>
+
         <div className="hero-content">
           <div className="hero-text">
-            <h1>Plan your visit in Bamberg with weather-based recommendations for comfortable places and activities.</h1>
-            <br/><br/>
+            <h1>
+              Plan your visit in Bamberg with weather-based recommendations
+              for comfortable places and activities.
+            </h1>
+
+            <br />
+            <br />
+
             <p>
-              Search a real location, compare nearby weather conditions, and discover suitable places based on comfort, shade, drinking water, indoor options, and your activity preferences.
+              Search a real location, compare nearby weather conditions,
+              and discover suitable places based on comfort, shade,
+              drinking water, indoor options, and your activity
+              preferences.
             </p>
           </div>
 
@@ -277,7 +325,10 @@ function App() {
               onChange={setActivityPreference}
             />
 
-            <PlaceTypeSelect value={placeType} onChange={setPlaceType} />
+            <PlaceTypeSelect
+              value={placeType}
+              onChange={setPlaceType}
+            />
 
             <button
               className="primary-button"
@@ -311,8 +362,12 @@ function App() {
         {!loading && nearbyPlacesWithWeather.length > 0 && (
           <>
             <NearbyPlacesList places={nearbyPlacesWithWeather} />
+
             <WeatherComparison
-              places={[selectedPlaceWeather, ...nearbyPlacesWithWeather]}
+              places={[
+                selectedPlaceWeather,
+                ...nearbyPlacesWithWeather,
+              ]}
             />
           </>
         )}
@@ -321,17 +376,18 @@ function App() {
   );
 }
 
+/* 保留你原来的 helper functions */
 function getNoPreferenceMatchMessage(activityPreference) {
   if (activityPreference === "Shaded Area") {
-    return "No nearby recommendation matched the Shaded Area preference. The selected place weather is shown, but places without shade or green support were excluded from recommendations.";
+    return "No nearby recommendation matched the Shaded Area preference.";
   }
 
   if (activityPreference === "Nearby Drinking Water") {
-    return "No nearby recommendation matched the Nearby Drinking Water preference. The selected place weather is shown, but places without public drinking water were excluded from recommendations.";
+    return "No nearby recommendation matched the Nearby Drinking Water preference.";
   }
 
   if (activityPreference === "Indoor Activity") {
-    return "No nearby recommendation matched the Indoor Activity preference. The selected place weather is shown, but places without indoor backup were excluded from recommendations.";
+    return "No nearby recommendation matched the Indoor Activity preference.";
   }
 
   return "No nearby recommendation matched the selected activity preference.";
@@ -347,8 +403,15 @@ function buildComfortMapFeatures(
 
   if (comfortNeeds.indoor) {
     const indoorFeatures = (indoorCandidates || [])
-      .filter((candidate) => candidate.googlePlaceId !== selectedPlace.googlePlaceId)
-      .filter((candidate) => Number.isFinite(candidate.lat) && Number.isFinite(candidate.lng))
+      .filter(
+        (candidate) =>
+          candidate.googlePlaceId !== selectedPlace.googlePlaceId
+      )
+      .filter(
+        (candidate) =>
+          Number.isFinite(candidate.lat) &&
+          Number.isFinite(candidate.lng)
+      )
       .map((candidate) => ({
         id: candidate.googlePlaceId,
         name: candidate.name,

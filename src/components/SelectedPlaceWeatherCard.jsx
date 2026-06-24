@@ -19,7 +19,10 @@ function SelectedPlaceWeatherCard({ item }) {
   const recommendation = getComfortRecommendation(item.comfortScore);
 
   return (
-    <section className="section">
+    <section
+  className="section"
+  id="selected-weather"
+>
       <div className="section-heading">
         <h2>Selected Place Weather</h2>
         <span>{item.weather?.source || "No weather source"}</span>

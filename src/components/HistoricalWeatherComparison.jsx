@@ -54,6 +54,7 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
         setLiveWeatherError("");
 
         const comparisonBaseTime = new Date().toISOString();
+
         const comparisonRequest = getHistoricalWeatherComparison({
           metric: DEFAULT_METRIC,
           rangeDays: DEFAULT_RANGE_DAYS,
@@ -125,8 +126,6 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
       comparison.metric
     );
 
-    // The API queries each calendar year separately, then maps each timestamp
-    // back onto the selected current-year period so matching dates line up.
     const datasets = comparison.series
       .filter((series) => series.points.length > 0)
       .map((series) => {
@@ -150,7 +149,7 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
 
     if (liveMetricValue !== null && labelKeys.length > 0) {
       datasets.push({
-        label: "Live Netatmo now",
+        label: "Live Weather Reading",
         data: labelKeys.map((_, index) =>
           index === labelKeys.length - 1 ? liveMetricValue : null
         ),
@@ -191,7 +190,9 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
               const value = context.parsed.y;
               const unit = comparison?.metric?.unit || "";
               const formatted =
-                typeof value === "number" ? `${value.toFixed(1)}${unit}` : "No data";
+                typeof value === "number"
+                  ? `${value.toFixed(1)}${unit}`
+                  : "No data";
 
               return `${context.dataset.label}: ${formatted}`;
             },
@@ -229,10 +230,18 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
     effectiveCurrentWeather,
     comparison?.metric
   );
-  const hasChartData = comparison?.series?.some((series) => series.points.length > 0);
+
+  const hasChartData = comparison?.series?.some(
+    (series) => series.points.length > 0
+  );
+
+  const weatherSummary = getWeatherSummary(comparison, liveMetricValue);
 
   return (
-    <section className="section history-section">
+    <section
+  className="section history-section"
+  id="historical-weather"
+>
       <div className="section-heading">
         <div>
           <span className="small-label">Historical database</span>
@@ -258,7 +267,7 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
 
             {comparison?.stationDetails && (
               <div>
-              <span>Nearest historical station</span>
+                <span>Nearest historical station</span>
                 <strong>
                   {comparison.stationDetails.name}
                   {Number.isFinite(comparison.stationDetails.distanceKm)
@@ -272,7 +281,7 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
 
         {liveMetricValue !== null && (
           <div className="live-weather-pill">
-            <span>Live selected-place Netatmo reading</span>
+            <span>Live Weather Reading</span>
             <strong>
               {liveMetricValue}
               {comparison?.metric?.unit || "\u00b0C"}
@@ -287,7 +296,9 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
         {error && <p className="history-error">{error}</p>}
 
         {loading && (
-          <p className="history-note">Loading selected-place weather comparison...</p>
+          <p className="history-note">
+            Loading selected-place weather comparison...
+          </p>
         )}
 
         {!loading && selectedPlace && comparison && !hasChartData && (
@@ -299,6 +310,41 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
 
         {!loading && hasChartData && (
           <>
+            {weatherSummary && (
+              <div className="weather-summary-card">
+                <div className="summary-grid">
+                  <div className="summary-item">
+                    <span>Current Temperature</span>
+                    <strong>
+                      {weatherSummary.currentTemp}
+                      {comparison?.metric?.unit || "\u00b0C"}
+                    </strong>
+                  </div>
+
+                  <div className="summary-item">
+                    <span>Same Day Last Year</span>
+                    <strong>
+                      {weatherSummary.lastYearTemp}
+                      {comparison?.metric?.unit || "\u00b0C"}
+                    </strong>
+                  </div>
+
+                  <div className="summary-item">
+                    <span>Difference</span>
+                    <strong>
+                      {weatherSummary.difference > 0 ? "+" : ""}
+                      {weatherSummary.difference}
+                      {comparison?.metric?.unit || "\u00b0C"}
+                    </strong>
+                  </div>
+                </div>
+
+                <p className="weather-summary-text">
+                  {weatherSummary.message}
+                </p>
+              </div>
+            )}
+
             <div className="history-chart">
               <Line data={chartData} options={chartOptions} />
             </div>
@@ -326,6 +372,45 @@ function getLiveMetricValue(currentWeather, metric) {
   if (!Number.isFinite(value)) return null;
 
   return Number(value.toFixed(1));
+}
+
+function getWeatherSummary(comparison, liveMetricValue) {
+  if (!comparison || liveMetricValue === null) return null;
+
+  const lastYearSeries = comparison.series?.find(
+    (series) => series.yearOffset === 1 && series.points.length > 0
+  );
+
+  if (!lastYearSeries) return null;
+
+  const lastYearPoint =
+    lastYearSeries.points[lastYearSeries.points.length - 1];
+
+  if (!lastYearPoint || !Number.isFinite(Number(lastYearPoint.value))) {
+    return null;
+  }
+
+  const currentTemp = Number(liveMetricValue.toFixed(1));
+  const lastYearTemp = Number(Number(lastYearPoint.value).toFixed(1));
+  const difference = Number((currentTemp - lastYearTemp).toFixed(1));
+  const absDifference = Math.abs(difference);
+
+  let message;
+
+  if (difference < 0) {
+    message = `Today is ${absDifference}°C cooler than the same day last year.`;
+  } else if (difference > 0) {
+    message = `Today is ${absDifference}°C warmer than the same day last year.`;
+  } else {
+    message = "Today has the same temperature as the same day last year.";
+  }
+
+  return {
+    currentTemp,
+    lastYearTemp,
+    difference,
+    message,
+  };
 }
 
 export default HistoricalWeatherComparison;

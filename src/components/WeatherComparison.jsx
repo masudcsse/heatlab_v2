@@ -15,7 +15,10 @@ function getUvLabel(uv) {
 
 function WeatherComparison({ places }) {
   return (
-    <section className="section">
+    <section
+  className="section"
+  id="weather-comparison"
+>
       <div className="section-heading">
         <h2>Weather Comparison</h2>
         <span>Selected place and nearby places</span>

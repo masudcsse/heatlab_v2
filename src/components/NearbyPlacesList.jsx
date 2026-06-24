@@ -15,7 +15,10 @@ function getUvLabel(uv) {
 
 function NearbyPlacesList({ places }) {
   return (
-    <section className="section">
+    <section
+  className="section"
+  id="nearby-places"
+>
       <div className="section-heading">
         <h2>Nearby Places Within 2 KM</h2>
         <span>Discovered using Google Places API</span>
