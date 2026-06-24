@@ -232,29 +232,14 @@ function App() {
               errors: [],
             };
           } catch (err) {
-            return {
-              place,
-              weather: null,
-              comfortNeeds,
-              comfortFeatures: getComfortFeatureSummary(
-                place,
-                comfortNeeds,
-                featureLookup.features,
-                indoorCandidates
-              ),
-              comfortFeatureLookupError: featureLookup.error,
-              comfortScore: null,
-              suitabilityReason:
-                "No Netatmo weather data available for this place.",
-              errors: [err.message],
-            };
+            return null;
           }
         })
       );
 
-      const recommendableNearby = nearbyWithWeather.filter(
-        satisfiesRequiredComfortPreference
-      );
+      const recommendableNearby = nearbyWithWeather
+        .filter(hasComparableWeather)
+        .filter(satisfiesRequiredComfortPreference);
 
       const recommendableSelected = satisfiesRequiredComfortPreference(
         selectedItem
@@ -384,29 +369,14 @@ function App() {
               errors: [],
             };
           } catch (err) {
-            return {
-              place,
-              weather: null,
-              comfortNeeds,
-              comfortFeatures: getComfortFeatureSummary(
-                place,
-                comfortNeeds,
-                featureLookup.features,
-                indoorCandidates
-              ),
-              comfortFeatureLookupError: featureLookup.error,
-              comfortScore: null,
-              suitabilityReason:
-                "No Netatmo weather data available for this place.",
-              errors: [err.message],
-            };
+            return null;
           }
         })
       );
 
-      const recommendableNearby = nearbyWithWeather.filter(
-        satisfiesRequiredComfortPreference
-      );
+      const recommendableNearby = nearbyWithWeather
+        .filter(hasComparableWeather)
+        .filter(satisfiesRequiredComfortPreference);
       const recommendableSelected = satisfiesRequiredComfortPreference(
         selectedPlaceWeather
       )
@@ -607,4 +577,12 @@ function normalizeNearbyRadiusKm(value) {
   const allowedRadii = [0.5, 1, 1.5, 2];
 
   return allowedRadii.includes(radius) ? radius : DEFAULT_NEARBY_RADIUS_KM;
+}
+
+function hasComparableWeather(item) {
+  return Boolean(
+    item?.weather &&
+      Number.isFinite(Number(item.weather.temperature)) &&
+      Number.isFinite(Number(item.comfortScore))
+  );
 }
