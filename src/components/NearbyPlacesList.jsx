@@ -16,9 +16,9 @@ function getUvLabel(uv) {
 function NearbyPlacesList({ places }) {
   return (
     <section
-  className="section"
-  id="nearby-places"
->
+      className="section"
+      id="nearby-places"
+    >
       <div className="section-heading">
         <h2>Nearby Places Within 2 KM</h2>
         <span>Discovered using Google Places API</span>
@@ -39,7 +39,10 @@ function NearbyPlacesList({ places }) {
                 <p>{item.place.address}</p>
 
                 <div className="badge-row">
-                  <span className="badge badge-blue">{item.place.category}</span>
+                  <span className="badge badge-blue">
+                    {item.place.category}
+                  </span>
+
                   <span className={`badge badge-${recommendation.tone}`}>
                     {formatComfortRecommendationLabel(item.comfortScore)}
                   </span>
@@ -77,6 +80,24 @@ function NearbyPlacesList({ places }) {
                   <p>No weather data available.</p>
                 )}
 
+                <div className="place-link-row">
+                  <a
+                    href={getGoogleMapsUrl(item.place.lat, item.place.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Google Maps
+                  </a>
+
+                  <a
+                    href={getAppleMapsUrl(item.place.lat, item.place.lng)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Apple Maps
+                  </a>
+                </div>
+
                 <ComfortFeatureSummary item={item} />
 
                 <p className="reason-text">{item.suitabilityReason}</p>
@@ -87,6 +108,14 @@ function NearbyPlacesList({ places }) {
       )}
     </section>
   );
+}
+
+function getGoogleMapsUrl(lat, lng) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function getAppleMapsUrl(lat, lng) {
+  return `https://maps.apple.com/?q=${lat},${lng}`;
 }
 
 export default NearbyPlacesList;

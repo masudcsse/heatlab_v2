@@ -4,34 +4,16 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 const MARKER_CONFIG = {
-  selected: {
-    label: "Selected place",
-    shortLabel: "P",
-    className: "selected",
-  },
-  water: {
-    label: "Drinking water",
-    shortLabel: "W",
-    className: "water",
-  },
-  shade: {
-    label: "Shade / green support",
-    shortLabel: "S",
-    className: "shade",
-  },
-  indoor: {
-    label: "Indoor backup",
-    shortLabel: "I",
-    className: "indoor",
-  },
+  selected: { label: "Selected place", shortLabel: "P", className: "selected" },
+  water: { label: "Drinking water", shortLabel: "W", className: "water" },
+  shade: { label: "Shade / green support", shortLabel: "S", className: "shade" },
+  indoor: { label: "Indoor backup", shortLabel: "I", className: "indoor" },
 };
 
 function ComfortSupportMap({ item }) {
   const markers = useMemo(() => buildMarkers(item), [item]);
 
-  if (!item?.place || markers.length <= 1) {
-    return null;
-  }
+  if (!item?.place || markers.length <= 1) return null;
 
   const center = [item.place.lat, item.place.lng];
 
@@ -65,18 +47,38 @@ function ComfortSupportMap({ item }) {
               <strong>{marker.name}</strong>
               <br />
               {MARKER_CONFIG[marker.category]?.label || marker.category}
+
               {marker.distanceLabel && (
                 <>
                   <br />
                   Distance: {marker.distanceLabel}
                 </>
               )}
+
               {marker.source && (
                 <>
                   <br />
                   Source: {formatSource(marker.source)}
                 </>
               )}
+
+              <div className="map-link-row">
+                <a
+                  href={getGoogleMapsUrl(marker.lat, marker.lng)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open in Google Maps
+                </a>
+
+                <a
+                  href={getAppleMapsUrl(marker.lat, marker.lng)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open in Apple Maps
+                </a>
+              </div>
             </Popup>
           </Marker>
         ))}
@@ -201,8 +203,15 @@ function formatDistance(distanceKm) {
 function formatSource(source) {
   if (source === "openstreetmap") return "OpenStreetMap";
   if (source === "google_places") return "Google Places";
-
   return source || "Unknown";
+}
+
+function getGoogleMapsUrl(lat, lng) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function getAppleMapsUrl(lat, lng) {
+  return `https://maps.apple.com/?q=${lat},${lng}`;
 }
 
 export default ComfortSupportMap;

@@ -22,9 +22,9 @@ function RecommendationCard({ recommendation }) {
 
   return (
     <section
-  className="section recommendation-section"
-  id="recommendation"
->
+      className="section recommendation-section"
+      id="recommendation"
+    >
       <div className="section-heading recommendation-heading">
         <div>
           <span className="small-label">Recommended result</span>
@@ -33,7 +33,9 @@ function RecommendationCard({ recommendation }) {
         <span>Based on weather, comfort, and your selected activity</span>
       </div>
 
-      <div className={`recommendation-card recommendation-highlight recommendation-${comfortRecommendation.tone}`}>
+      <div
+        className={`recommendation-card recommendation-highlight recommendation-${comfortRecommendation.tone}`}
+      >
         <div className="recommendation-top-row">
           <div>
             <span className="small-label">Best Recommendation</span>
@@ -70,10 +72,42 @@ function RecommendationCard({ recommendation }) {
           <p>{recommendation.suitabilityReason}</p>
         </div>
 
+        <div className="place-link-row">
+          <a
+            href={getGoogleMapsUrl(
+              recommendation.place.lat,
+              recommendation.place.lng
+            )}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Google Maps
+          </a>
+
+          <a
+            href={getAppleMapsUrl(
+              recommendation.place.lat,
+              recommendation.place.lng
+            )}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open in Apple Maps
+          </a>
+        </div>
+
         <ComfortFeatureSummary item={recommendation} />
       </div>
     </section>
   );
+}
+
+function getGoogleMapsUrl(lat, lng) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function getAppleMapsUrl(lat, lng) {
+  return `https://maps.apple.com/?q=${lat},${lng}`;
 }
 
 export default RecommendationCard;

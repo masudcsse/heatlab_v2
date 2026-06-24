@@ -944,3 +944,27 @@ html {
   background: rgba(255,255,255,0.3);
   transform: translateY(-2px);
 }
+.place-link-row,
+.map-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.place-link-row a,
+.map-link-row a {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #3730a3;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.place-link-row a:hover,
+.map-link-row a:hover {
+  background: #c7d2fe;
+}
