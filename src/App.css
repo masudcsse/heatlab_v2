@@ -168,6 +168,48 @@ body {
   color: #64748b;
 }
 
+.nearby-section-heading {
+  align-items: flex-end;
+}
+
+.nearby-section-heading > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.radius-select {
+  min-width: 190px;
+}
+
+.radius-select label {
+  display: block;
+  color: #334155;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.radius-select select {
+  width: 100%;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  color: #111827;
+  font-size: 0.95rem;
+  padding: 10px 12px;
+}
+
+.radius-select select:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.nearby-refresh-note {
+  color: #475569;
+  font-size: 0.92rem;
+  margin: -6px 0 16px;
+}
+
 .place-search {
   position: relative;
 }
@@ -756,6 +798,10 @@ th {
   .section-heading {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .radius-select {
+    width: 100%;
   }
 
   .hero {

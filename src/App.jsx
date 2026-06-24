@@ -31,19 +31,23 @@ import {
   satisfiesRequiredComfortPreference,
 } from "./utils/comfortScore";
 
+const DEFAULT_NEARBY_RADIUS_KM = 2;
+
 function App() {
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [activityPreference, setActivityPreference] = useState("All");
   const [placeType, setPlaceType] = useState("All");
+  const [nearbyRadiusKm, setNearbyRadiusKm] = useState(DEFAULT_NEARBY_RADIUS_KM);
 
   const [selectedPlaceWeather, setSelectedPlaceWeather] = useState(null);
   const [nearbyPlacesWithWeather, setNearbyPlacesWithWeather] = useState([]);
   const [recommendation, setRecommendation] = useState(null);
 
   const [loading, setLoading] = useState(false);
+  const [nearbyLoading, setNearbyLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleFindBestPlace() {
+  async function handleFindBestPlace(radiusValue = DEFAULT_NEARBY_RADIUS_KM) {
     if (!selectedPlace) {
       setError("Please search and select a specific place in Bamberg first.");
       return;
@@ -55,6 +59,7 @@ function App() {
       setRecommendation(null);
       setSelectedPlaceWeather(null);
       setNearbyPlacesWithWeather([]);
+      const searchRadiusKm = normalizeNearbyRadiusKm(radiusValue);
 
       const selectedPlaceForScoring = {
         ...selectedPlace,
@@ -80,7 +85,7 @@ function App() {
         nearbyPlaces = await getNearbyPlaces(
           selectedPlace.lat,
           selectedPlace.lng,
-          2,
+          searchRadiusKm,
           placeType
         );
 
@@ -279,6 +284,158 @@ function App() {
     }
   }
 
+  function handleInitialFindBestPlace() {
+    setNearbyRadiusKm(DEFAULT_NEARBY_RADIUS_KM);
+    handleFindBestPlace(DEFAULT_NEARBY_RADIUS_KM);
+  }
+
+  function handleNearbyRadiusChange(radiusValue) {
+    refreshNearbyRecommendations(radiusValue);
+  }
+
+  async function refreshNearbyRecommendations(radiusValue) {
+    const searchRadiusKm = normalizeNearbyRadiusKm(radiusValue);
+
+    setNearbyRadiusKm(searchRadiusKm);
+
+    if (!selectedPlace || !selectedPlaceWeather?.weather) {
+      return;
+    }
+
+    try {
+      setNearbyLoading(true);
+      setError("");
+
+      const selectedPlaceForScoring = {
+        ...selectedPlaceWeather.place,
+        category:
+          selectedPlaceWeather.place?.category ||
+          selectedPlace.category ||
+          detectPlaceCategory(selectedPlace.types || []),
+        distanceFromSelectedKm: 0,
+      };
+      const selectedWeather = selectedPlaceWeather.weather;
+      const comfortNeeds =
+        selectedPlaceWeather.comfortNeeds ||
+        inferComfortNeeds(activityPreference, selectedWeather);
+
+      const nearbyPlaces = (
+        await getNearbyPlaces(
+          selectedPlace.lat,
+          selectedPlace.lng,
+          searchRadiusKm,
+          placeType
+        )
+      ).map((place) => ({
+        ...place,
+        distanceFromSelectedKm: Number(
+          calculateDistanceKm(
+            selectedPlace.lat,
+            selectedPlace.lng,
+            place.lat,
+            place.lng
+          ).toFixed(2)
+        ),
+      }));
+
+      const featureLookup = await fetchNearbyComfortFeatures(
+        selectedPlace.lat,
+        selectedPlace.lng,
+        comfortNeeds
+      );
+      const allCandidatePlaces = [
+        selectedPlaceForScoring,
+        ...nearbyPlaces,
+      ];
+      const indoorCandidates = allCandidatePlaces.filter(
+        (place) => place.category === "indoor"
+      );
+
+      const nearbyWithWeather = await Promise.all(
+        nearbyPlaces.map(async (place) => {
+          try {
+            const weather = await getNetatmoWeather(place.lat, place.lng);
+            const featureSummary = getComfortFeatureSummary(
+              place,
+              comfortNeeds,
+              featureLookup.features,
+              indoorCandidates
+            );
+            const scoreResult = calculateComfortScore(
+              place,
+              weather,
+              activityPreference,
+              placeType,
+              {
+                comfortNeeds,
+                featureSummary,
+                distanceFromSelectedKm: place.distanceFromSelectedKm,
+              }
+            );
+
+            return {
+              place,
+              weather,
+              comfortNeeds,
+              comfortFeatures: featureSummary,
+              comfortFeatureLookupError: featureLookup.error,
+              comfortScore: scoreResult.score,
+              suitabilityReason: scoreResult.reason,
+              errors: [],
+            };
+          } catch (err) {
+            return {
+              place,
+              weather: null,
+              comfortNeeds,
+              comfortFeatures: getComfortFeatureSummary(
+                place,
+                comfortNeeds,
+                featureLookup.features,
+                indoorCandidates
+              ),
+              comfortFeatureLookupError: featureLookup.error,
+              comfortScore: null,
+              suitabilityReason:
+                "No Netatmo weather data available for this place.",
+              errors: [err.message],
+            };
+          }
+        })
+      );
+
+      const recommendableNearby = nearbyWithWeather.filter(
+        satisfiesRequiredComfortPreference
+      );
+      const recommendableSelected = satisfiesRequiredComfortPreference(
+        selectedPlaceWeather
+      )
+        ? [selectedPlaceWeather]
+        : [];
+      const rankedPlaces = rankPlacesByComfort([
+        ...recommendableSelected,
+        ...recommendableNearby,
+      ]);
+
+      setNearbyPlacesWithWeather(recommendableNearby);
+      setRecommendation(rankedPlaces[0] || null);
+
+      if (rankedPlaces.length === 0 && comfortNeeds.any) {
+        setError(
+          getNoPreferenceMatchMessage(activityPreference)
+        );
+      }
+    } catch (err) {
+      setError(
+        `Selected place weather is unchanged, but nearby recommendation refresh failed: ${
+          err.message || "Unknown nearby refresh error."
+        }`
+      );
+    } finally {
+      setNearbyLoading(false);
+    }
+  }
+
   return (
     <div className="app">
       <section className="hero">
@@ -332,7 +489,7 @@ function App() {
 
             <button
               className="primary-button"
-              onClick={handleFindBestPlace}
+              onClick={handleInitialFindBestPlace}
               disabled={!selectedPlace || loading}
             >
               Find Best Place
@@ -359,10 +516,17 @@ function App() {
           <RecommendationCard recommendation={recommendation} />
         )}
 
-        {!loading && nearbyPlacesWithWeather.length > 0 && (
-          <>
-            <NearbyPlacesList places={nearbyPlacesWithWeather} />
+        {!loading && selectedPlaceWeather && (
+          <NearbyPlacesList
+            places={nearbyPlacesWithWeather}
+            radiusKm={nearbyRadiusKm}
+            onRadiusChange={handleNearbyRadiusChange}
+            isRefreshing={nearbyLoading}
+          />
+        )}
 
+        {!loading && selectedPlaceWeather && nearbyPlacesWithWeather.length > 0 && (
+          <>
             <WeatherComparison
               places={[
                 selectedPlaceWeather,
@@ -437,3 +601,10 @@ function buildComfortMapFeatures(
 }
 
 export default App;
+
+function normalizeNearbyRadiusKm(value) {
+  const radius = Number(value);
+  const allowedRadii = [0.5, 1, 1.5, 2];
+
+  return allowedRadii.includes(radius) ? radius : DEFAULT_NEARBY_RADIUS_KM;
+}

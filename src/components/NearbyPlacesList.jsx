@@ -1,4 +1,5 @@
 import ComfortFeatureSummary from "./ComfortFeatureSummary";
+import NearbyRadiusSelect from "./NearbyRadiusSelect";
 import {
   formatComfortRecommendationLabel,
   getComfortRecommendation,
@@ -13,16 +14,36 @@ function getUvLabel(uv) {
   return "Extreme";
 }
 
-function NearbyPlacesList({ places }) {
+function NearbyPlacesList({
+  places,
+  radiusKm = 2,
+  onRadiusChange,
+  isRefreshing = false,
+}) {
   return (
     <section
       className="section"
       id="nearby-places"
     >
-      <div className="section-heading">
-        <h2>Nearby Places Within 2 KM</h2>
-        <span>Discovered using Google Places API</span>
+      <div className="section-heading nearby-section-heading">
+        <div>
+          <h2>Nearby Places Within {formatRadius(radiusKm)} KM</h2>
+          <span>Discovered using Google Places API</span>
+        </div>
+
+        <NearbyRadiusSelect
+          value={radiusKm}
+          onChange={onRadiusChange}
+          className="nearby-radius-select"
+          disabled={isRefreshing}
+        />
       </div>
+
+      {isRefreshing && (
+        <p className="nearby-refresh-note">
+          Updating nearby recommendations for the selected radius...
+        </p>
+      )}
 
       {places.length === 0 ? (
         <div className="state-card">
@@ -116,6 +137,14 @@ function getGoogleMapsUrl(lat, lng) {
 
 function getAppleMapsUrl(lat, lng) {
   return `https://maps.apple.com/?q=${lat},${lng}`;
+}
+
+function formatRadius(radiusKm) {
+  const radius = Number(radiusKm);
+
+  if (!Number.isFinite(radius)) return "2";
+
+  return Number.isInteger(radius) ? String(radius) : radius.toFixed(1);
 }
 
 export default NearbyPlacesList;
