@@ -411,7 +411,7 @@ function App() {
       <section className="hero">
         <nav className="navbar">
           <div className="logo">🔥 HeatLab</div>
-          <div className="nav-badge">Bamberg Weather Guide</div>
+          <div className="nav-badge">🌤️ Bamberg Weather Guide</div>
         </nav>
 
         {/* NEW QUICK NAVIGATION */}
