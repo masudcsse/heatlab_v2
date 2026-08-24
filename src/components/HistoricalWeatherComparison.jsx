@@ -322,7 +322,7 @@ function HistoricalWeatherComparison({ selectedPlace, currentWeather }) {
                   </div>
 
                   <div className="summary-item">
-                    <span>Same Day Last Year</span>
+                    <span>Same Time Last Year</span>
                     <strong>
                       {weatherSummary.lastYearTemp}
                       {comparison?.metric?.unit || "\u00b0C"}
@@ -398,11 +398,11 @@ function getWeatherSummary(comparison, liveMetricValue) {
   let message;
 
   if (difference < 0) {
-    message = `Today is ${absDifference}°C cooler than the same day last year.`;
+    message = `Today is ${absDifference}°C cooler than the Same Time Last Year.`;
   } else if (difference > 0) {
-    message = `Today is ${absDifference}°C warmer than the same day last year.`;
+    message = `Today is ${absDifference}°C warmer than the Same Time Last Year.`;
   } else {
-    message = "Today has the same temperature as the same day last year.";
+    message = "Today has the same temperature as the Same Time Last Year.";
   }
 
   return {
